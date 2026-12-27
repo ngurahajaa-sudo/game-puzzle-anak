@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzle Belajar</title>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  
+  /* ===== TAMPILAN ===== */
+  body { font-family: 'Nunito', sans-serif; text-align: center; background: url('gambar/download (15) (1).jpg') no-repeat center center fixed; 
+min-height: 80vh; background-size: cover; }
+button {
+  padding: 1.3em 3em;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+  font-weight: 500;
+  color: #000;
+  background-color: #29bb0c;
+  border: none;
+  border-radius: 45px;
+  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease 0s;
+  cursor: pointer;
+  outline: none;
+}
+
+button:hover {
+  background-color: #23c423;
+  box-shadow: 0px 15px 20px rgba(14, 150, 14, 0.4);
+  color: #07a007;
+  transform: translateY(-7px);
+}
+
+button:active {
+  transform: translateY(-1px);
+}
+  .aktif { background: #3fff4f; }
+  #pilihan {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    padding: 15px;
+}
+
+/* Mengatur pilihan gambar menjadi 2 baris */
+#pilihan {
+  display: grid;
+
+  /* Membuat 3 kolom sehingga 6 gambar menjadi 2 baris */
+  grid-template-columns: repeat(3, 220px);
+
+  /* Mengatur jarak antar kartu */
+  gap: 20px;
+
+  /* Membuat posisi kartu berada di tengah */
+  justify-content: center;
+
+  /* Memberikan jarak dari bagian atas dan bawah */
+  padding: 20px;
+}
+
+.kartu-gambar {
+    width: 220px;
+    height: auto;
+    padding: 12px;
+    box-sizing: border-box;
+    background: rgb(54, 161, 12);
+    border: 2px solid #219709;
+    border-radius: 15px;
+    cursor: pointer;
+}
+
+.kartu-gambar img {
+    display: block;
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.kartu-gambar p {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 10px 0 2px;
+}
+
+  /* Papan tulis: kotak 2 x 2 */
+  #papan {
+    display: grid;   /* jumlah kolom diatur oleh JavaScript */
+    width: 600px; height: 400px;
+    position: absolute; left: calc(50% - 300px); top: 80px; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);   /* di tengah papan */
+  }
+  .tempat { border: 1px dashed gray; position: relative; min-width: 0; min-height: 0; }
+
+  .tempat .keping { pointer-events: none; }   /* yang sudah pas terkunci */
+
+  /* Papan lebar: kepingan boleh ditaruh di mana saja di sini */
+  #area {
+    position: relative; width: 900px; max-width: 95%; height: 600px;
+    margin: 20px auto; background: white;
+    border: 10px solid #b9763c; border-radius: 16px;
+  }
+  #area > .keping { position: absolute; }
+
+  /* Gambar samar di belakang papan. Ubah opacity: 0.1 tipis, 0.5 jelas */
+  #bayang {
+    position: absolute; left: calc(50% - 300px); top: 80px;
+    width: 600px; height: 400px; opacity: 0.25;
+  }
+  /* Contoh gambar di atas papan */
+  #contoh { width: 240px; height: 240px; border: 4px solid white; border-radius: 12px; }
+
+  
+  /* ========================================
+   4. TEMPAT PENYIMPANAN KEPINGAN
+   ======================================== */
+
+/* Mengatur ukuran dan tampilan kotak penyimpanan */
+#kotak {
+  width: 95%;                 /* Lebar kotak 95% dari layar */
+  max-width: 1100px;          /* Lebar maksimal kotak */
+  min-height: 150px;          /* Tinggi minimal kotak */
+  margin: 20px auto;          /* Memberikan jarak dan posisi tengah */
+  padding: 15px;              /* Memberikan ruang di dalam kotak */
+  box-sizing: border-box;     /* Memasukkan padding ke perhitungan ukuran */
+
+  background: #e8553e;        /* Memberikan warna merah */
+  border-radius: 16px;        /* Membuat sudut kotak melengkung */
+
+  display: flex;              /* Menggunakan susunan Flexbox */
+  flex-wrap: nowrap;          /* Memastikan kepingan hanya satu baris */
+  justify-content: flex-start;/* Memulai susunan dari sebelah kiri */
+  align-items: center;        /* Menempatkan kepingan di tengah vertikal */
+  gap: 10px;                  /* Memberikan jarak antar kepingan */
+
+  overflow-x: auto;           /* Mengaktifkan geser horizontal */
+  overflow-y: hidden;         /* Menyembunyikan guliran vertikal */
+}
+  /* Mengatur tampilan dasar kepingan puzzle */
+.keping {
+  touch-action: none; /* Mencegah gerakan bawaan layar sentuh */
+  cursor: grab;        /* Mengubah kursor menjadi simbol mengambil */
+}
+
+/* Tampilan untuk layar HP */
+@media (max-width: 750px) {
+  #pilihan {
+    grid-template-columns: repeat(2, minmax(0, 220px));
+  }
+ }
+
+  /* ===== TEMA CERIA ===== */
+  h1, #home > p, #main > div:not([id]), #pesan, .kartu-gambar p {
+    font-family: 'Fredoka', sans-serif; font-weight: 700; paint-order: stroke fill;
+  }
+  body > h1 { font-size: clamp(40px, 8vw, 68px); margin: 16px 0; color: #ffd60a;
+    -webkit-text-stroke: 10px #7b2cbf; filter: drop-shadow(0 6px 0 #3c096c); }
+  #home > p, #main > div:not([id]), #pesan { font-size: 26px; color: #fff;
+    -webkit-text-stroke: 6px #d6336c; margin: 14px 0 8px; }
+  .kartu-gambar p { font-size: 22px; color: #fff; letter-spacing: 1px; -webkit-text-stroke: 5px #14532d; }
+  button, button:hover { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 15px; }
+  #level button, #kembali, #popup button, #suara, #timer {
+    background: #ffd60a; color: #3c096c; border: 3px solid #3c096c; box-shadow: 0 6px 0 #3c096c; margin: 6px; }
+  #level button.aktif { background: #ff70a6; }
+  .kartu-gambar, .kartu-gambar:hover { background: #38b000; border: 5px solid #fff; border-radius: 24px;
+    box-shadow: 0 8px 0 #14532d; }
+  .kartu-gambar:nth-child(3n+2) { background: #38b000; }
+  .kartu-gambar:hover { transform: translateY(-7px) rotate(-2deg); }
+  #area { border-color: #ff9f1c; box-shadow: 0 0 0 6px #fff, 0 12px 0 6px #c2410c; }
+  #kotak { background: #7b2cbf; border: 5px dashed #ffd60a; }
+  #suara { position: fixed; right: 12px; top: 12px; z-index: 10; padding: .8em 1.2em; }
+  #timer { position: fixed; right: 12px; top: 72px; z-index: 10; padding: .8em 1.2em; border-radius: 16px; }
+  button:focus-visible { outline: 4px solid #0077b6; }
+
+  /* ===== POP-UP BERHASIL ===== */
+  #popup { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+  #popup[open] { display: grid; place-items: center; }
+  #popup::backdrop { background: rgba(60, 9, 108, .75); }
+  
+  .kartu-menang { position: relative; z-index: 1; width: min(420px, 86vw); max-height: 92vh; overflow: auto;
+    box-sizing: border-box; padding: 20px; border-radius: 32px; border: 10px solid #ffd60a;
+    background: linear-gradient(#fff, #ffe3f1); box-shadow: 0 0 0 6px #ff70a6;
+    animation: muncul .7s cubic-bezier(.3, 1.6, .5, 1); }
+  .piala { font-size: 72px; animation: goyang .8s ease-in-out infinite alternate; }
+  
+  .kartu-menang h2 { font: 700 40px 'Fredoka', sans-serif; margin: 6px 0; color: #ff70a6;
+    -webkit-text-stroke: 8px #3c096c; paint-order: stroke fill; }
+  
+    .kartu-menang p { font-weight: 800; font-size: 18px; }
+  
+    .bintang span { display: inline-block; font-size: 52px; animation: muncul .6s both; }
+  .bintang span:nth-child(1) { animation-delay: .5s; }
+  .bintang span:nth-child(2) { animation-delay: .9s; }
+  .bintang span:nth-child(3) { animation-delay: 1.3s; }
+  .konfeti { position: absolute; top: -20px; width: 12px; height: 18px; animation: jatuh linear infinite; }
+
+
+
+  @keyframes muncul { from { transform: scale(0) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes goyang { from { transform: rotate(-12deg); } to { transform: rotate(12deg) scale(1.15); } }
+  @keyframes jatuh { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { .konfeti { display: none; } .piala, .bintang span, .kartu-menang { animation: none; } }
+</style>
+</head>
+<body>
+  <!-- ===== KERANGKA ===== -->
+  <h1>Puzzle Belajar</h1>
+
+  <!-- HALAMAN BERANDA -->
+  <div id="home">
+    <p>Pilih jumlah kepingan:</p>
+    <div id="level"></div>
+    <p>Pilih gambar:</p>
+    <div id="pilihan"></div>
+  </div>
+
+  <!-- HALAMAN BERMAIN -->
+  <div id="main" hidden>
+    <button id="kembali">Beranda</button>
+    <div id="timer">Waktu: <span id="waktu">00.00</span></div>
+    <div>Contoh:<br><img id="contoh" alt="Contoh gambar puzzle"></div>
+    <div id="area"><img id="bayang" alt=""><div id="papan"></div></div>
+    <p id="pesan"></p>
+    <div id="kotak"></div>
+  </div>
+  <!-- POP-UP PUZZLE BERHASIL -->
+  <dialog id="popup">
+    <div class="kartu-menang">
+      <div class="piala">🏆</div>
+      <h2>SELAMAT!</h2>
+      <p>Hebat sekali! Orang tua mu pasti bangga!</p>
+      <div class="bintang"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+      <button onclick="ulangPuzzle()">Main Lagi</button>
+      <button onclick="tutupPopup()">Beranda</button>
+    </div>
+  </dialog>
+  <button id="suara">🔊 Suara</button>
+
+<script>
+// ===== 1. DAFTAR GAMBAR (ganti di sini) =====
+// Bisa emoji, atau nama file foto persegi, misalnya "gajah.jpg"
+const GAMBAR = [
+  {"name": "Animals", "url": "gambar/Animales.jpg"},
+  {"name": "Gajah", "url": "gambar/gajah.jpg"},
+  {"name": "Monyet", "url": "gambar/monyet.jpg"},
+  {"name": "Singa", "url": "gambar/Singa.jpg"},
+  {"name": "Jerapah", "url": "gambar/Jerapah.jpg"},
+  {"name": "Kuda", "url": "gambar/Kuda.jpg"}
+];
+let giliran;   // gambar yang sedang dimainkan
+let n = 2;   // 2 = 4 keping, 3 = 9 keping, 4 = 16 keping
+//Pengaturan Timer//
+
+let detik = 0;
+let intervalTimer = null;
+
+//mulai timer//
+function mulaitimer() {
+  clearInterval(intervalTimer);
+  detik = 0;
+  tampilkanwaktu();
+  intervalTimer = setInterval(() => {
+    detik++;
+    tampilkanwaktu();
+  }, 1000);
+}
+
+//menampilkan waktu//
+function tampilkanwaktu() {
+  const menit = Math.floor(detik / 60);
+  const sisadetik = detik % 60;
+  document.getElementById("waktu").textContent =
+    String(menit).padStart(2, "0") + ":" +
+    String(sisadetik).padStart(2, "0");
+}
+
+//menghentikan timer
+function hentikantimer() {
+  clearInterval(intervalTimer);
+  intervalTimer = null;
+}
+
+const papan = document.getElementById("papan");
+const kotak = document.getElementById("kotak");
+const area = document.getElementById("area");
+const pesan = document.getElementById("pesan");
+
+// ===== 2. MENYIAPKAN ALAMAT GAMBAR =====
+function alamat(gambar) {
+  if (gambar.includes(".")) return gambar;   // file foto
+  // emoji diubah menjadi gambar
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300">' +
+    '<rect width="300" height="300" fill="#ffe66d"/>' +
+    '<text x="150" y="245" font-size="260" text-anchor="middle">' + gambar + '</text></svg>';
+  return "data:image/svg+xml," + encodeURIComponent(svg);
+}
+
+// ===== 3. MEMULAI PERMAINAN =====
+// ========================================
+// 1. FUNGSI MEMULAI PERMAINAN
+// ========================================
+
+function mulai(gambar) {
+
+  // Menyembunyikan halaman beranda
+  document.getElementById("home").hidden = true;
+
+  // Menampilkan halaman permainan
+  document.getElementById("main").hidden = false;
+
+mulaitimer();
+
+  // Mengatur jumlah kolom papan berdasarkan level
+  papan.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+
+  // Mengatur jumlah baris papan berdasarkan level
+  papan.style.gridTemplateRows = "repeat(" + n + ", 1fr)";
+
+  // Mengosongkan papan sebelum permainan baru dimulai
+  papan.innerHTML = "";
+
+  // Menghapus kepingan dari area permainan sebelumnya
+  area.querySelectorAll(":scope > .keping").forEach(k => k.remove());
+
+  // Mengosongkan tempat penyimpanan kepingan
+  kotak.innerHTML = "";
+
+  // Menampilkan instruksi permainan
+  pesan.textContent = "Geser kepingan ke papan.";
+
+  // Membuat objek gambar baru
+  const foto = new Image();
+
+  // Menyimpan gambar yang sedang dimainkan
+  giliran = foto;
+
+  // Menjalankan pembuatan puzzle setelah gambar selesai dimuat
+  foto.onload = () => {
+    if (giliran === foto) buatKeping(foto);
+  };
+
+  // Mengambil alamat gambar yang dipilih
+  foto.src = alamat(gambar);
+
+  // Menampilkan gambar contoh
+  document.getElementById("contoh").src = foto.src;
+
+  // Menampilkan gambar samar pada papan puzzle
+  document.getElementById("bayang").src = foto.src;
+}
+
+// ----- memotong gambar menjadi kepingan jigsaw -----
+function acak() { return Math.random() < 0.5 ? 1 : -1; }   // 1 = tonjolan, -1 = lekukan
+
+// menggambar satu sisi dari titik (x1,y1) ke (x2,y2). bentuk 0 = lurus (tepi luar)
+function sisi(c, x1, y1, x2, y2, bentuk) {
+  const dx = x2 - x1, dy = y2 - y1;
+  // titik(maju sepanjang sisi, menonjol ke luar)
+  const titik = (maju, luar) => [x1 + dx * maju + dy * luar * bentuk,
+                                 y1 + dy * maju - dx * luar * bentuk];
+  if (bentuk !== 0) {
+    c.lineTo(...titik(0.36, 0));
+    c.bezierCurveTo(...titik(0.46, 0), ...titik(0.24, 0.23), ...titik(0.5, 0.23));
+    c.bezierCurveTo(...titik(0.76, 0.23), ...titik(0.54, 0), ...titik(0.64, 0));
+  }
+  c.lineTo(x2, y2);
+}
+
+// ========================================
+// 2. FUNGSI MEMBUAT KEPINGAN PUZZLE
+// ========================================
+
+function buatKeping(foto) {
+
+  // Menghitung lebar setiap kepingan berdasarkan lebar papan
+  const uW = 600 / n;
+
+  // Menghitung tinggi setiap kepingan berdasarkan tinggi papan
+  const uH = 400 / n;
+
+  // Mengatur ukuran tambahan untuk tonjolan dan lekukan
+  const m = Math.min(uW, uH) / 2;
+
+  // Menyiapkan pola garis potong mendatar
+  const datar = [];
+
+  // Menyiapkan pola garis potong tegak
+  const tegak = [];
+
+  // Membuat pola potongan berdasarkan jumlah baris
+  for (let b = 0; b < n; b++) {
+
+    datar[b] = [];
+    tegak[b] = [];
+
+    // Membuat pola potongan berdasarkan jumlah kolom
+    for (let k = 0; k < n; k++) {
+
+      // Menentukan tonjolan atau lekukan secara acak
+      datar[b][k] = acak();
+      tegak[b][k] = acak();
+    }
+  }
+
+  // Menyiapkan tempat untuk menyimpan semua kepingan
+  const daftar = [];
+
+  // Membuat kepingan sesuai jumlah level yang dipilih
+  for (let i = 0; i < n * n; i++) {
+
+    // Membuat kotak tujuan untuk setiap kepingan
+    const tempat = document.createElement("div");
+
+    // Memberikan class agar bisa diatur melalui CSS
+    tempat.className = "tempat";
+
+    // Memasukkan kotak tujuan ke dalam papan
+    papan.appendChild(tempat);
+
+    // Menghitung posisi kolom kepingan
+    const kolom = i % n;
+
+    // Menghitung posisi baris kepingan
+    const baris = Math.floor(i / n);
+
+    // Membuat elemen canvas untuk menggambar kepingan
+    const keping = document.createElement("canvas");
+
+    // Memberikan class kepingan puzzle
+    keping.className = "keping";
+
+    // Mengatur ukuran asli canvas sesuai ukuran papan
+    keping.width = uW + 2 * m;
+    keping.height = uH + 2 * m;
+
+    // Mengecilkan tampilan kepingan saat berada di tempat penyimpanan
+    // Ukuran asli canvas tidak berubah
+    keping.style.width = (keping.width * 0.55) + "px";
+    keping.style.height = (keping.height * 0.55) + "px";
+
+    // Mengambil alat untuk menggambar pada canvas
+    const c = keping.getContext("2d");
+
+    // Menghitung posisi horizontal kepingan pada gambar
+    const x = kolom * uW;
+
+    // Menghitung posisi vertikal kepingan pada gambar
+    const y = baris * uH;
+
+    // Menggeser titik gambar agar tonjolan tidak terpotong
+    c.translate(m - x, m - y);
+
+    // Memulai proses menggambar garis bentuk kepingan
+    c.beginPath();
+
+    // Menentukan titik awal gambar
+    c.moveTo(x, y);
+
+    // Membuat sisi atas kepingan
+    // Jika berada di baris pertama, sisi dibuat lurus
+    sisi(c, x, y, x + uW, y,
+      baris === 0 ? 0 : -datar[baris - 1][kolom]);
+
+    // Membuat sisi kanan kepingan
+    // Jika berada di kolom terakhir, sisi dibuat lurus
+    sisi(c, x + uW, y, x + uW, y + uH,
+      kolom === n - 1 ? 0 : tegak[baris][kolom]);
+
+    // Membuat sisi bawah kepingan
+    // Jika berada di baris terakhir, sisi dibuat lurus
+    sisi(c, x + uW, y + uH, x, y + uH,
+      baris === n - 1 ? 0 : datar[baris][kolom]);
+
+    // Membuat sisi kiri kepingan
+    // Jika berada di kolom pertama, sisi dibuat lurus
+    sisi(c, x, y + uH, x, y,
+      kolom === 0 ? 0 : -tegak[baris][kolom - 1]);
+
+    // Menyimpan pengaturan gambar sementara
+    c.save();
+
+    // Memotong gambar mengikuti bentuk kepingan
+    c.clip();
+
+    // Menggambar foto dengan ukuran 600 x 400
+    c.drawImage(foto, 0, 0, 600, 400);
+
+    // Mengembalikan pengaturan gambar sebelumnya
+    c.restore();
+
+    // Mengatur ketebalan garis tepi kepingan
+    c.lineWidth = 2;
+
+    // Menggambar garis tepi kepingan
+    c.stroke();
+
+    // Mengaktifkan fitur geser dan lepas pada kepingan
+    bisaDigeser(keping, tempat, m);
+
+    // Menyimpan kepingan ke dalam daftar
+    daftar.push(keping);
+  }
+
+  // Mengacak urutan kepingan agar permainan tidak berurutan
+  daftar.sort(() => Math.random() - 0.5);
+
+  // Memasukkan semua kepingan ke tempat penyimpanan
+  daftar.forEach(k => kotak.appendChild(k));
+}
+
+// ===== 4. DRAG AND DROP =====
+// ========================================
+// 3. FUNGSI MENGGESER KEPINGAN PUZZLE
+// ========================================
+
+function bisaDigeser(keping, tempatBenar, m) {
+
+  // Menandai apakah kepingan sedang digeser
+  let sedangDigeser = false;
+
+  // ========================================
+  // SAAT KEPINGAN DITEKAN
+  // ========================================
+
+  keping.onpointerdown = function (e) {
+
+    // Menandakan bahwa kepingan mulai digeser
+    sedangDigeser = true;
+
+    // Mengunci gerakan pointer pada kepingan
+    keping.setPointerCapture(e.pointerId);
+  };
+
+
+  // ========================================
+  // SAAT KEPINGAN BERGERAK
+  // ========================================
+
+  keping.onpointermove = function (e) {
+
+    // Jika tidak sedang digeser, hentikan fungsi
+    if (!sedangDigeser) return;
+
+    // Mengembalikan ukuran kepingan menjadi ukuran asli
+    keping.style.width = keping.width + "px";
+    keping.style.height = keping.height + "px";
+
+    // Membuat posisi kepingan mengikuti layar
+    keping.style.position = "fixed";
+
+    // Membuat kepingan tampil di atas elemen lainnya
+    keping.style.zIndex = 5;
+
+    // Mengatur posisi horizontal kepingan mengikuti mouse atau jari
+    keping.style.left = (e.clientX - keping.width / 2) + "px";
+
+    // Mengatur posisi vertikal kepingan mengikuti mouse atau jari
+    keping.style.top = (e.clientY - keping.height / 2) + "px";
+  };
+
+
+  // ========================================
+  // SAAT KEPINGAN DILEPASKAN
+  // ========================================
+
+  keping.onpointerup = function (e) {
+
+    // Jika tidak sedang digeser, hentikan fungsi
+    if (!sedangDigeser) return;
+
+    // Menandakan bahwa proses menggeser sudah selesai
+    sedangDigeser = false;
+
+    // Jika kepingan tidak pernah berpindah, hentikan fungsi
+    if (keping.style.position !== "fixed") return;
+
+    // Menghapus pengaturan lapisan paling depan
+    keping.style.zIndex = "";
+
+    // Mengambil posisi kotak tujuan yang benar
+    const t = tempatBenar.getBoundingClientRect();
+
+    // Mengambil posisi area permainan
+    const a = area.getBoundingClientRect();
+
+    // Menghitung jarak horizontal dari pusat kotak tujuan
+    const jarakX = e.clientX - (t.left + t.width / 2);
+
+    // Menghitung jarak vertikal dari pusat kotak tujuan
+    const jarakY = e.clientY - (t.top + t.height / 2);
+
+
+    // ========================================
+    // JIKA KEPINGAN DILETAKKAN DI TEMPAT YANG BENAR
+    // ========================================
+
+    if (Math.hypot(jarakX, jarakY) < t.width * 0.5) {
+
+      // Memasukkan kepingan ke kotak tujuan
+      tempatBenar.appendChild(keping);
+
+      // Mengubah posisi kepingan menjadi relatif terhadap kotak tujuan
+      keping.style.position = "absolute";
+
+      // Mengatur posisi agar kepingan pas dengan kotak tujuan
+      keping.style.left = -m + "px";
+      keping.style.top = -m + "px";
+
+      // Menonaktifkan gerakan karena kepingan sudah benar
+      keping.onpointerdown = null;
+
+      // Menghitung jumlah kepingan yang sudah terpasang
+      const selesai =
+        papan.querySelectorAll(".keping").length === n * n;
+      if (selesai) suaraSelesai();
+      else suaraBenar();
+
+      // Menampilkan pesan sesuai kondisi permainan
+     pesan.textContent = selesai
+  ? "Hebat! Puzzle selesai 🎉"
+  : "Pas! ⭐";
+
+if (selesai) {
+  hentikantimer();
+  setTimeout(tampilPopup, 500);
+}
+    }
+
+    // ========================================
+    // JIKA KEPINGAN MASIH BERADA DI AREA PAPAN
+    // ========================================
+
+    else if (
+      e.clientX > a.left &&
+      e.clientX < a.right &&
+      e.clientY > a.top &&
+      e.clientY < a.bottom
+    ) {
+
+      // Memasukkan kepingan ke area permainan
+      area.appendChild(keping);
+      suaraSalah();
+
+      // Mengatur posisi kepingan di dalam area permainan
+      keping.style.position = "absolute";
+
+      // Menghitung posisi horizontal kepingan
+      keping.style.left =
+        (e.clientX - a.left - area.clientLeft - keping.offsetWidth / 2) + "px";
+
+      // Menghitung posisi vertikal kepingan
+      keping.style.top =
+        (e.clientY - a.top - area.clientTop - keping.offsetHeight / 2) + "px";
+
+      // Memberikan petunjuk agar kepingan dipindahkan ke posisi benar
+      pesan.textContent = "Geser lagi ke tempat yang pas.";
+    }
+
+
+    // ========================================
+    // JIKA KEPINGAN DILEPASKAN DI LUAR PAPAN
+    // ========================================
+
+    else {
+
+      // Mengembalikan posisi kepingan ke posisi normal
+      keping.style.position = "";
+
+      // Mengecilkan kembali ukuran kepingan
+      keping.style.width = (keping.width * 0.55) + "px";
+      keping.style.height = (keping.height * 0.55) + "px";
+
+      // Mengembalikan kepingan ke tempat penyimpanan
+      kotak.appendChild(keping);
+      suaraSalah();
+    }
+  };
+
+
+  // ========================================
+  // JIKA GERAKAN DIBATALKAN
+  // ========================================
+
+  keping.onpointercancel = function () {
+
+    // Menghentikan status pergerakan
+    sedangDigeser = false;
+
+    // Mengembalikan posisi kepingan
+    keping.style.position = "";
+
+    // Menghapus pengaturan lapisan
+    keping.style.zIndex = "";
+
+    // Mengecilkan kembali ukuran kepingan
+    keping.style.width = (keping.width * 0.55) + "px";
+    keping.style.height = (keping.height * 0.55) + "px";
+
+    // Mengembalikan kepingan ke tempat penyimpanan
+    kotak.appendChild(keping);
+  };
+}
+
+// ===== 5. BERANDA =====
+function beranda() {
+  hentikantimer();
+  document.getElementById("home").hidden = false;
+  document.getElementById("main").hidden = true;
+
+  const level = document.getElementById("level");
+  level.innerHTML = "";
+  [2, 3, 4].forEach(angka => {
+    const tombol = document.createElement("button");
+    tombol.textContent = (angka * angka) + " keping";
+    if (angka === n) tombol.className = "aktif";
+    tombol.onclick = () => { n = angka; beranda(); };
+    level.appendChild(tombol);
+  });
+}
+
+// tombol pilihan gambar
+
+GAMBAR.forEach(gambar => {
+    const tombol = document.createElement("button");
+
+    tombol.className = "kartu-gambar";
+
+    tombol.innerHTML = `
+        <img src="${gambar.url}" alt="${gambar.name}">
+        <p>${gambar.name}</p>
+    `;
+
+    tombol.onclick = () => mulai(gambar.url);
+
+    document.getElementById("pilihan").appendChild(tombol);
+    
+});
+
+// Mengaktifkan tombol Beranda
+document.getElementById("kembali").onclick = beranda;
+
+// Menampilkan pilihan level saat pertama dibuka
+beranda();
+// ===== POP-UP PUZZLE BERHASIL =====
+
+function tampilPopup() {
+  if (document.getElementById("main").hidden) return;   // sudah pindah ke beranda
+  const popup = document.getElementById("popup");
+  popup.querySelectorAll(".konfeti").forEach(k => k.remove());
+  const warna = ["#ffd60a", "#ff70a6", "#38b000", "#00b4d8", "#ff9f1c"];
+  for (let i = 0; i < 70; i++) {
+    const k = document.createElement("i");
+    k.className = "konfeti";
+    k.style.cssText = `left:${Math.random() * 100}%;background:${warna[i % 5]};` +
+      `animation-duration:${2 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s`;
+    popup.appendChild(k);
+  }
+// Menampilkan durasi permainan
+const durasi = document.createElement("p");
+
+durasi.textContent =
+    "⏱️ Waktu penyelesaian: " +
+    document.getElementById("waktu").textContent;
+
+popup.querySelector(".kartu-menang")
+    .insertBefore(
+        durasi,
+        popup.querySelector(".bintang")
+    );
+
+  popup.showModal();
+}
+
+// ===== MUSIK DAN EFEK SUARA =====
+let audio, utama, bisu = false;
+const musik = new Audio("lagu/Happy Music for Playtime, Great for Babies & Toddlers _ 1 Hour Upbeat Background Music for Kids.mp3");
+musik.loop = true;
+musik.volume = 0.3;
+const efekYay = new Audio("lagu/Yayyy - Sound Effect.mp3");
+efekYay.volume = 0.7;
+
+function siapkanAudio() {
+  if (!audio) {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    utama = audio.createGain();
+    utama.connect(audio.destination);
+    putarMusik();
+  }
+  if (audio.state === "suspended") audio.resume();
+}
+
+// satu nada. n = nomor nada MIDI (60 = do tengah)
+function nada(n, mulaiPada, lama, keras, jenis = "triangle", tujuan = utama) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = jenis;
+  o.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
+  g.gain.setValueAtTime(0.0001, mulaiPada);
+  g.gain.exponentialRampToValueAtTime(keras, mulaiPada + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, mulaiPada + lama);
+  o.connect(g).connect(tujuan);
+  o.start(mulaiPada);
+  o.stop(mulaiPada + lama);
+}
+
+function putarMusik() {
+  musik.play().catch(error => console.warn("Musik latar tidak dapat diputar:", error));
+}
+
+// Efek audio diputar ulang saat kepingan benar.
+function suaraBenar() {
+  siapkanAudio();
+  [60, 64, 67].forEach((n, i) => nada(n, audio.currentTime + i * 0.15, 0.25, 0.18));
+}
+
+function suaraSelesai() {
+  siapkanAudio();
+  efekYay.currentTime = 0;
+  efekYay.play().catch(error => console.warn("Efek selesai tidak dapat diputar:", error));
+}
+
+// salah: dua nada turun yang lembut, tidak menakutkan
+function suaraSalah() {
+  siapkanAudio();
+  [55, 49].forEach((n, i) => nada(n, audio.currentTime + i * 0.18, 0.25, 0.18, "square"));
+}5
+
+// browser baru mengizinkan suara setelah layar disentuh
+document.addEventListener("pointerdown", siapkanAudio);
+document.addEventListener("keydown", siapkanAudio);
+
+document.getElementById("suara").onclick = function () {
+  siapkanAudio();
+  bisu = !bisu;
+  utama.gain.value = bisu ? 0 : 1;
+  musik.muted = bisu;
+  efekYay.muted = bisu;
+  this.textContent = bisu ? "🔇 Senyap" : "🔊 Suara";
+};
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (audio) audio.suspend();
+    musik.pause();
+  } else {
+    if (audio) audio.resume();
+    if (audio) putarMusik();
+  }
+});
+
+// Tombol main lagi
+function ulangPuzzle() {
+  document.getElementById("popup").close();
+  mulai(giliran.src);
+}
+
+// Tombol kembali ke beranda
+function tutupPopup() {
+  document.getElementById("popup").close();
+  beranda();
+}
+</script>
+</body>
+</html>
